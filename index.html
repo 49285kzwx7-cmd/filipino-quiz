@@ -1,0 +1,512 @@
+<!-- Save this file as index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SalitaPop! — Filipino Word Quiz</title>
+<meta name="description" content="Fun Filipino vocabulary quiz — 20 questions. Login with name, enjoy music, pictures, animations, and see leaderboard!" />
+<style>
+  :root{
+    --pink:#ff80bf;
+    --blue:#80d4ff;
+    --bg-grad: linear-gradient(135deg,var(--pink),var(--blue));
+    --card-bg: rgba(255,255,255,0.95);
+    --glass: rgba(255,255,255,0.15);
+    --radius:16px;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:var(--bg-grad);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    padding:24px;
+  }
+
+  .app {
+    width:100%;
+    max-width:980px;
+    border-radius:20px;
+    overflow:hidden;
+    box-shadow:0 10px 40px rgba(0,0,0,0.15);
+    background: linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.85));
+    display:grid;
+    grid-template-columns: 1fr 380px;
+    gap:0;
+  }
+
+  /* left: quiz area */
+  .quiz-area{
+    padding:28px;
+    position:relative;
+  }
+  header{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  .logo{
+    background:linear-gradient(45deg,#fff, rgba(255,255,255,0.7));
+    border-radius:12px;
+    padding:10px 14px;
+    font-weight:700;
+    letter-spacing:0.6px;
+  }
+  .subtitle{opacity:0.8;font-size:14px}
+  .top-row{display:flex;gap:12px;align-items:center;margin-top:14px;justify-content:space-between}
+  .profile{
+    background:var(--glass);
+    padding:8px 12px;border-radius:12px;backdrop-filter:blur(6px);
+  }
+  .likes{display:flex;gap:8px;align-items:center}
+  .like-btn{background:transparent;border:0;padding:8px 10px;border-radius:10px;cursor:pointer;font-weight:700}
+  .score-badge{font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,0.06)}
+
+  .card{
+    margin-top:18px;
+    background:var(--card-bg);
+    border-radius:14px;
+    padding:18px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.06);
+  }
+
+  .question-img{
+    width:100%;
+    height:220px;
+    border-radius:12px;
+    object-fit:cover;
+    margin-bottom:12px;
+    transform-origin:center center;
+    transition:transform .6s ease;
+  }
+  .question-img.playing{transform:scale(1.03) rotate(-1deg)}
+
+  .question-text{font-size:20px;font-weight:700;margin-bottom:10px}
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt-btn{
+    padding:12px;border-radius:12px;border:0;background:linear-gradient(180deg,rgba(255,255,255,0.6),rgba(255,255,255,0.4));
+    box-shadow:0 6px 18px rgba(0,0,0,0.06);
+    cursor:pointer;font-weight:700;transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .opt-btn:hover{transform:translateY(-4px);box-shadow:0 10px 30px rgba(0,0,0,0.10)}
+  .opt-btn.correct{background:linear-gradient(90deg,#c6ffd7,#b6ffde);border:2px solid #49c16d}
+  .opt-btn.wrong{background:linear-gradient(90deg,#ffd7d7,#ffc9c9);border:2px solid #ff6b6b}
+
+  .progress{height:10px;background:rgba(0,0,0,0.06);border-radius:999px;overflow:hidden;margin-top:12px;}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,#fff,#fff);width:0%;transition:width .6s ease}
+
+  .controls{display:flex;gap:10px;align-items:center;margin-top:12px}
+  .btn{
+    padding:10px 14px;border-radius:10px;border:0;font-weight:700;cursor:pointer
+  }
+  .btn.primary{background:linear-gradient(90deg,var(--pink),var(--blue));color:white}
+  .btn.ghost{background:transparent;border:2px solid rgba(0,0,0,0.06)}
+
+  /* right: sidebar */
+  .sidebar{
+    padding:22px;background:linear-gradient(180deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02));
+    display:flex;flex-direction:column;gap:14px;align-items:stretch;
+    min-width:280px;
+    border-left:1px solid rgba(255,255,255,0.05);
+  }
+  .small{font-size:13px;opacity:0.85}
+  .leaderboard{background:linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.88));padding:12px;border-radius:12px}
+  .leaderboard h4{margin:0 0 8px 0}
+  .leaderboard ol{padding-left:18px;margin:0}
+  .music-controls{display:flex;gap:8px;align-items:center}
+
+  /* login modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:50}
+  .modal{background:white;padding:22px;border-radius:14px;max-width:420px;width:100%;text-align:center}
+  input[type="text"]{width:100%;padding:12px;border-radius:10px;border:1px solid rgba(0,0,0,0.08);margin:10px 0;font-weight:600}
+  footer.note{font-size:13px;color:#555;margin-top:8px}
+
+  /* responsive */
+  @media (max-width:880px){
+    .app{grid-template-columns:1fr; padding-bottom:80px}
+    .sidebar{order:-1}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="quiz-area">
+    <header>
+      <div>
+        <div class="logo">SalitaPop!</div>
+        <div class="subtitle small">Filipino words quiz — 20 fun questions</div>
+      </div>
+      <div style="margin-left:auto" class="profile small" id="userNameDisplay">Guest</div>
+    </header>
+
+    <div class="top-row">
+      <div class="likes small">
+        <button class="like-btn" id="likeBtn">♡ Like</button>
+        <div id="likeCount">0</div>
+      </div>
+      <div class="score-badge" id="scoreBadge">Score: 0</div>
+    </div>
+
+    <div class="card" id="quizCard">
+      <img id="qImg" class="question-img" src="" alt="question image" />
+      <div class="question-text" id="qText">Loading...</div>
+      <div class="options" id="options"></div>
+
+      <div class="progress" title="Progress">
+        <i id="progressBar"></i>
+      </div>
+
+      <div class="controls">
+        <button class="btn ghost" id="prevBtn">◀ Prev</button>
+        <button class="btn primary" id="nextBtn">Next ▶</button>
+        <div style="margin-left:auto" class="small">Question <span id="qIndex">0</span>/20</div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="sidebar">
+    <div class="leaderboard">
+      <h4>Leaderboard</h4>
+      <ol id="leaderboardList"></ol>
+      <div class="small" style="margin-top:8px">Your rank: <strong id="yourRank">—</strong></div>
+    </div>
+
+    <div class="music-controls card">
+      <div class="small">Background Music</div>
+      <audio id="bgMusic" loop src="https://cdn.pixabay.com/download/audio/2021/08/04/audio_6f2ab9f0a6.mp3?filename=summer-vibes-11282.mp3"></audio>
+      <button class="btn primary" id="musicToggle">Play Music</button>
+      <div class="small" style="margin-top:8px">Note: If music doesn't start automatically, click Play Music.</div>
+    </div>
+
+    <div class="card small">
+      <div style="margin-bottom:6px"><strong>How it works</strong></div>
+      <div>- 20 multiple choice questions</div>
+      <div>- Random picture shows per question</div>
+      <div>- No timer — just choose</div>
+      <div style="margin-top:8px"><button class="btn ghost" id="restartBtn">Restart Quiz</button></div>
+    </div>
+
+    <div class="card small" id="shareCard">
+      <div><strong>Share</strong></div>
+      <div style="margin-top:8px">Share your link after publishing: <br/><code id="shareLink">your-site-link</code></div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Login modal -->
+<div class="overlay" id="loginOverlay" style="display:none">
+  <div class="modal">
+    <h3>Welcome to SalitaPop!</h3>
+    <p>Enter your name para mase-save ang score mo.</p>
+    <input id="nameInput" type="text" placeholder="Your name" maxlength="24" />
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
+      <button class="btn primary" id="startBtn">Start Quiz</button>
+    </div>
+    <div class="note">You can change this later in Settings (local browser only).</div>
+  </div>
+</div>
+
+<script>
+/* ============================
+   Quiz data
+   20 Filipino words → meaning options (A-D)
+   ============================ */
+
+const QUESTIONS = [
+  { word: "umaga", correct: "morning", choices: ["evening","noon","morning","night"] },
+  { word: "bahay", correct: "house", choices: ["car","house","school","river"] },
+  { word: "mata", correct: "eye", choices: ["ear","eye","hand","mouth"] },
+  { word: "sinta", correct: "beloved", choices: ["enemy","friend","beloved","teacher"] },
+  { word: "gabi", correct: "night", choices: ["morning","midday","night","afternoon"] },
+  { word: "tindahan", correct: "store/shop", choices: ["school","store/shop","hospital","park"] },
+  { word: "ulan", correct: "rain", choices: ["sun","wind","rain","snow"] },
+  { word: "kaibigan", correct: "friend", choices: ["stranger","sibling","friend","coworker"] },
+  { word: "pagkain", correct: "food", choices: ["drink","weapon","food","tool"] },
+  { word: "araw", correct: "sun/day", choices: ["moon","sun/day","star","cloud"] },
+  { word: "halik", correct: "kiss", choices: ["hug","poke","kick","kiss"] },
+  { word: "lakad", correct: "walk", choices: ["run","sit","walk","fly"] },
+  { word: "tubig", correct: "water", choices: ["air","fire","water","sand"] },
+  { word: "isip", correct: "mind/think", choices: ["hand","mind/think","leg","heart"] },
+  { word: "sakit", correct: "pain/illness", choices: ["joy","wealth","pain/illness","light"] },
+  { word: "libro", correct: "book", choices: ["phone","book","bag","chair"] },
+  { word: "bata", correct: "child", choices: ["adult","child","elder","teacher"] },
+  { word: "tulog", correct: "sleep", choices: ["eat","sleep","study","play"] },
+  { word: "ligaya", correct: "happiness", choices: ["fear","anger","happiness","shame"] },
+  { word: "pag-ibig", correct: "love", choices: ["hate","curiosity","love","annoyance"] }
+];
+
+// Shuffle answer choices arrays to randomize label positions
+for (let q of QUESTIONS) {
+  q.choices = shuffleArray(q.choices.slice());
+}
+
+/* ============================
+   Helpers
+   ============================ */
+function shuffleArray(a){
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function $(sel){return document.querySelector(sel)}
+function create(tag,props){const e=document.createElement(tag);if(props)Object.assign(e,props);return e}
+
+/* ============================
+   App state
+   ============================ */
+let state = {
+  name: localStorage.getItem('salitapop_name') || null,
+  qIndex: 0,
+  questions: shuffleArray(QUESTIONS.slice()), // random order of questions
+  userAnswers: Array(20).fill(null),
+  score: 0
+};
+
+/* DOM refs */
+const overlay = $('#loginOverlay');
+const nameInput = $('#nameInput');
+const startBtn = $('#startBtn');
+const userNameDisplay = $('#userNameDisplay');
+const qImg = $('#qImg');
+const qText = $('#qText');
+const optionsEl = $('#options');
+const qIndexEl = $('#qIndex');
+const progressBar = $('#progressBar');
+const prevBtn = $('#prevBtn');
+const nextBtn = $('#nextBtn');
+const scoreBadge = $('#scoreBadge');
+const leaderboardList = $('#leaderboardList');
+const yourRank = $('#yourRank');
+const likeBtn = $('#likeBtn');
+const likeCountEl = $('#likeCount');
+const bgMusic = $('#bgMusic');
+const musicToggle = $('#musicToggle');
+const restartBtn = $('#restartBtn');
+const shareLink = $('#shareLink');
+
+const MAX_Q = state.questions.length;
+
+/* Initialize */
+function init(){
+  loadLikes();
+  if (!state.name) showLogin();
+  else applyName(state.name);
+  renderQuestion();
+  renderLeaderboard();
+  tryAutoplayMusic();
+  shareLink.textContent = window.location.href.replace(/index\.html$/,'');
+}
+init();
+
+/* Login */
+function showLogin(){ overlay.style.display='flex'; }
+startBtn.addEventListener('click', ()=>{
+  const v = nameInput.value.trim() || 'Player';
+  state.name = v;
+  localStorage.setItem('salitapop_name', v);
+  overlay.style.display='none';
+  applyName(v);
+  renderLeaderboard();
+});
+function applyName(n){
+  userNameDisplay.textContent = n;
+}
+
+/* Render question */
+function renderQuestion(){
+  const q = state.questions[state.qIndex];
+  qIndexEl.textContent = state.qIndex + 1;
+  qText.textContent = `${q.word} — what is the meaning?`;
+
+  // random image per question using picsum (random seed based on word)
+  const seed = encodeURIComponent(q.word + state.qIndex);
+  const imgUrl = `https://picsum.photos/seed/${seed}/800/500`;
+  qImg.src = imgUrl;
+  qImg.classList.add('playing');
+  setTimeout(()=>qImg.classList.remove('playing'), 800);
+
+  // options
+  optionsEl.innerHTML='';
+  for (let i=0;i<q.choices.length;i++){
+    const choice = q.choices[i];
+    const btn = create('button',{className:'opt-btn',innerHTML:`<strong>${String.fromCharCode(65+i)}</strong> &nbsp; ${choice}`});
+    btn.addEventListener('click', ()=>selectOption(i));
+    // mark previously selected
+    if (state.userAnswers[state.qIndex] === i) btn.classList.add('selected');
+    optionsEl.appendChild(btn);
+  }
+
+  // update progress
+  const percent = Math.round(((state.qIndex)/MAX_Q)*100);
+  progressBar.style.width = percent + '%';
+
+  // prev/next controls
+  prevBtn.disabled = state.qIndex === 0;
+  if (state.qIndex === MAX_Q -1) nextBtn.textContent = 'Finish';
+  else nextBtn.textContent = 'Next ▶';
+
+  scoreBadge.textContent = `Score: ${state.score}`;
+}
+
+/* Selecting option */
+function selectOption(idx){
+  // mark in state
+  state.userAnswers[state.qIndex] = idx;
+
+  // highlight chosen and show feedback briefly
+  const btns = optionsEl.querySelectorAll('.opt-btn');
+  btns.forEach((b,i)=>{
+    b.classList.remove('correct','wrong');
+    if (i===idx){
+      if (state.questions[state.qIndex].choices[i] === state.questions[state.qIndex].correct){
+        b.classList.add('correct');
+      } else {
+        b.classList.add('wrong');
+      }
+    }
+  });
+
+  // recalc score (simple: +1 per correct)
+  let s = 0;
+  state.userAnswers.forEach((ans, i)=>{
+    if (ans !== null){
+      if (state.questions[i].choices[ans] === state.questions[i].correct) s++;
+    }
+  });
+  state.score = s;
+  scoreBadge.textContent = `Score: ${state.score}`;
+}
+
+/* Navigation */
+prevBtn.addEventListener('click', ()=>{
+  if (state.qIndex>0) state.qIndex--;
+  renderQuestion();
+});
+nextBtn.addEventListener('click', ()=>{
+  if (state.qIndex < MAX_Q-1){
+    state.qIndex++;
+    renderQuestion();
+  } else {
+    // finish
+    finishQuiz();
+  }
+});
+
+/* Finish quiz: save to leaderboard and show rank */
+function finishQuiz(){
+  // ensure name present
+  if (!state.name) { showLogin(); return; }
+
+  // save score to leaderboard (localStorage)
+  const board = JSON.parse(localStorage.getItem('salitapop_board')||'[]');
+  const entry = {name: state.name, score: state.score, date: new Date().toISOString()};
+  board.push(entry);
+  // sort desc, keep top 50
+  board.sort((a,b)=>b.score - a.score || new Date(a.date) - new Date(b.date));
+  localStorage.setItem('salitapop_board', JSON.stringify(board.slice(0,50)));
+  renderLeaderboard();
+
+  // show a quick modal-like result (simple alert)
+  alert(`Great job, ${state.name}! Score: ${state.score}/${MAX_Q}\nCheck the leaderboard on the right.`);
+
+  // optionally restart / go to top
+  state.qIndex = 0;
+  state.userAnswers = Array(MAX_Q).fill(null);
+  state.score = 0;
+  renderQuestion();
+}
+
+/* Leaderboard rendering */
+function renderLeaderboard(){
+  const board = JSON.parse(localStorage.getItem('salitapop_board')||'[]');
+  leaderboardList.innerHTML = '';
+  for (let i=0;i<Math.min(board.length,8);i++){
+    const li = document.createElement('li');
+    li.textContent = `${board[i].name} — ${board[i].score}/${MAX_Q}`;
+    leaderboardList.appendChild(li);
+  }
+  // compute your rank (first highest equal scores earlier)
+  const rank = board.findIndex(e => e.name === state.name && e.score === (state.score||0));
+  yourRank.textContent = rank === -1 ? '—' : (rank+1);
+}
+
+/* Likes */
+function loadLikes(){
+  const likes = Number(localStorage.getItem('salitapop_likes')||0);
+  likeCountEl.textContent = likes;
+  updateLikeBtn();
+}
+function updateLikeBtn(){
+  const liked = localStorage.getItem('salitapop_liked') === '1';
+  likeBtn.textContent = liked ? '♥ Liked' : '♡ Like';
+}
+likeBtn.addEventListener('click', ()=>{
+  const liked = localStorage.getItem('salitapop_liked') === '1';
+  if (liked){
+    localStorage.setItem('salitapop_liked','0');
+    const v = Math.max(0, Number(localStorage.getItem('salitapop_likes')||0)-1);
+    localStorage.setItem('salitapop_likes',v);
+  } else {
+    localStorage.setItem('salitapop_liked','1');
+    const v = Number(localStorage.getItem('salitapop_likes')||0)+1;
+    localStorage.setItem('salitapop_likes',v);
+  }
+  loadLikes();
+});
+
+/* Music controls & autoplay attempt */
+function tryAutoplayMusic(){
+  // try to autoplay (some browsers block)
+  bgMusic.volume = 0.5;
+  bgMusic.play().then(()=> {
+    musicToggle.textContent = 'Pause Music';
+  }).catch(()=> {
+    // blocked — show Play button
+    musicToggle.textContent = 'Play Music';
+  });
+}
+musicToggle.addEventListener('click', ()=>{
+  if (bgMusic.paused){
+    bgMusic.play();
+    musicToggle.textContent = 'Pause Music';
+  } else {
+    bgMusic.pause();
+    musicToggle.textContent = 'Play Music';
+  }
+});
+
+/* Restart */
+restartBtn.addEventListener('click', ()=>{
+  if (!confirm('Restart quiz? Your current progress will be cleared.')) return;
+  state.questions = shuffleArray(QUESTIONS.slice());
+  state.userAnswers = Array(MAX_Q).fill(null);
+  state.score = 0;
+  state.qIndex = 0;
+  renderQuestion();
+});
+
+/* Helper: save demo share link for user to edit after deploy */
+shareLink.textContent = window.location.href;
+
+/* Accessibility: keyboard nav (optional) */
+document.addEventListener('keydown', (e)=>{
+  if (e.key === 'ArrowRight') nextBtn.click();
+  if (e.key === 'ArrowLeft') prevBtn.click();
+});
+
+/* End of script */
+</script>
+</body>
+</html>
